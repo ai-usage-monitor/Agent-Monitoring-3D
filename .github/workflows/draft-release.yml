@@ -1,0 +1,21 @@
+name: Draft release
+# 초안 릴리스만 만든다. 설치 파일은 로컬에서 빌드해 올린 뒤 공개한다.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: vMAJOR.MINOR.PATCH
+        required: true
+permissions:
+  contents: write
+jobs:
+  draft:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
+          gh release create "$TAG" --draft --target main --title "$TAG" --notes "Windows 설치 파일입니다. 다운로드 약 330MB, 설치 후 약 680MB."
