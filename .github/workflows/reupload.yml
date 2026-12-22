@@ -1,0 +1,27 @@
+name: Reupload installer
+# 로컬에서 올린 설치 파일을 내려받아 자동 계정으로 같은 파일을 다시 올린다. 내용(SHA-256)은 바뀌지 않는다.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: vMAJOR.MINOR.PATCH
+        required: true
+permissions:
+  contents: write
+jobs:
+  reupload:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
+          FILE="AgentMonitoring3D-Setup-${TAG#v}.exe"
+          asset() { gh api "repos/$GH_REPO/releases" --jq ".[]|select(.tag_name==\"$TAG\")|.assets[]|select(.name==\"$FILE\")|.digest"; }
+          BEFORE="$(asset)"
+          gh release download "$TAG" --pattern "$FILE"
+          [ "sha256:$(sha256sum "$FILE" | cut -d' ' -f1)" = "$BEFORE" ]
+          gh release upload "$TAG" "$FILE" --clobber
+          [ "$(asset)" = "$BEFORE" ]
